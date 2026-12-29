@@ -1,3 +1,5 @@
+from datetime import datetime
+import pytz
 import config
 from data_feed import get_mtf_gold_data
 from msnr_engine import get_time_and_quarter, analyze_timeframe
@@ -6,25 +8,27 @@ from database import get_today_signal_count, save_signal, update_active_trades
 from notifier import alert_new_signal, send_telegram
 
 def run_auto_scan():
+    # ශ්‍රී ලංකා වේලාවෙන් උදේ 6.00 සිට රෑ 10.00 දක්වා පමණක් run වෙන්න
+    sl_now = datetime.now(pytz.timezone("Asia/Colombo"))
+    if not (6 <= sl_now.hour < 22):
+        print(f"Outside active hours (SL Time: {sl_now.strftime('%I:%M %p')}). Skipping.")
+        return
+
     mtf_data = get_mtf_gold_data()
     last_m15 = mtf_data["M15"].iloc[-1]
     
-    # 1. මුලින්ම Active trades වල Win/Loss auto update කරනවා
+    # 1. Active trades වල Win/Loss auto update කරනවා
     updates = update_active_trades(float(last_m15["High"]), float(last_m15["Low"]))
     for u in updates:
         send_telegram(f"📊 *TRADE UPDATE:* {u}")
 
-    # 2. Killzone සහ Daily Signal Limit (3-4) check කරනවා
-    time_info = get_time_and_quarter()
-    if not time_info["in_kz"]:
-        print("Outside Killzone. Skipping scan.")
-        return
-        
+    # 2. Daily Signal Limit (4) check කරනවා
     if get_today_signal_count() >= config.MAX_DAILY_SIGNALS:
         print("Daily max signals reached.")
         return
 
-    # 3. Auto-MTF Analysis & AI Filter
+    # 3. Auto-MTF Analysis & AI Filter (Killzone නැතුව දිගටම)
+    time_info = get_time_and_quarter()
     mtf_metrics = {tf: analyze_timeframe(df) for tf, df in mtf_data.items()}
     sig = evaluate_gold_setup(mtf_data, mtf_metrics, time_info)
     
