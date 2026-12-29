@@ -4,7 +4,7 @@ import config
 
 def evaluate_gold_setup(mtf_data, mtf_metrics, time_info):
     genai.configure(api_key=config.GEMINI_API_KEY)
-    model = genai.GenerativeModel("gemini-2.5-flash")
+    model = genai.GenerativeModel("gemini-3.5-flash-lite")
     
     m15_candles = mtf_data["M15"][["Time", "Open", "High", "Low", "Close"]].tail(20).to_string(index=False)
     curr_price = mtf_metrics["M15"]["price"]
