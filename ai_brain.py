@@ -41,7 +41,7 @@ def evaluate_gold_setup(mtf_data, mtf_metrics, time_info):
     
     response = model.generate_content(prompt)
     raw = response.text.strip().replace("```json", "").replace("```", "").strip()
-    data = json.loads(raw)
+    data = json.loads(raw, strict=False)
     
     if data["decision"] in ["BUY", "SELL"]:
         entry = float(data["entry"])
